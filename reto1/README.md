@@ -1,13 +1,13 @@
-# Reto 1 · Perfiles de gestión municipal de residuos sólidos en Ecuador
+# Reto 2 · Predicción de la separación en la fuente en la gestión municipal de residuos sólidos del Ecuador
 
-Proyecto de **aprendizaje no supervisado** (K-Means, agrupamiento jerárquico Ward y PCA) para descubrir perfiles de gestión de residuos en los GAD municipales del Ecuador.
+Proyecto de **aprendizaje supervisado** (SVM) para predecir si un GAD municipal del Ecuador tiene separación en la fuente a partir de datos generales de su gestión de residuos.
 
-**Equipo:** Mateo Benites · Mateo Pastrano · Saul Casanova
-**Curso:** Aprendizaje Automático Inicial · PUCE · Periodo 2026-2
+**Equipo:** Mateo Benites, Mateo Pastrano, Saul Casanova
+**Curso:** Aprendizaje Automático Inicial, PUCE, Periodo 2026-2
 
 ## Pregunta
 
-¿Qué perfiles de gestión de residuos aparecen en los registros municipales del Ecuador y cómo comunicar sus diferencias para orientar propuestas de mejora?
+¿Se puede anticipar si un cantón separa los residuos en la fuente usando solo datos generales de gestión, como el tamaño del municipio, el barrido, la asistencia técnica y la forma de gestionar el servicio?
 
 ## Fuente de los datos
 
@@ -17,68 +17,61 @@ Proyecto de **aprendizaje no supervisado** (K-Means, agrupamiento jerárquico Wa
 - **Archivo original:** `BDD_GIRS_2024_VF.csv` (221 filas × 213 columnas)
 - **Fecha de descarga:** 09/11/2026
 
-El archivo de datos de este repositorio **no es la base original**. Es una tabla derivada con identificadores, variables descriptivas y 5 características calculadas a partir del original. Los nombres no llevan tildes ni eñes para evitar problemas de codificación.
+El archivo de datos de este repositorio **no es la base original**. Es una tabla derivada con el objetivo y las características calculadas a partir del original. Se dejaron fuera MR452 (recolección diferenciada) y MR217 (servicio de aprovechamiento) porque revelan o se acercan demasiado a la respuesta.
 
 ## Estructura
 
 ```
-reto1/
+reto2/
 ├── datos/
-│   └── girs2024_caracteristicas.csv
-├── Graficos_informe_Reto1.xlsx
-├── Informe_Reto1.pdf
+│   └── BDD_GIRS_2024_VF.csv
+├── Informe_Reto2.docx
 ├── README.md
-└── Reto1_GIRS_notebook.ipynb
+└── Reto2_GIRS_notebook.ipynb
 ```
 
 | Archivo | Contenido |
 |---|---|
-| `datos/girs2024_caracteristicas.csv` | Base preparada para el análisis (descrita abajo) |
-| `Reto1_GIRS_notebook.ipynb` | Notebook de Colab: auditoría, preparación, K-Means, Ward, PCA, perfiles y conclusiones. Genera la Figura 3 del informe (`figura3_pca.png`) |
-| `Graficos_informe_Reto1.xlsx` | Datos y gráficos de las Figuras 1 y 2 del informe, elaborados con los valores obtenidos en el notebook |
-| `Informe_Reto1.pdf` | Informe divulgativo dirigido a técnicos municipales |
+| `BDD_GIRS_2024_VF.csv` | Base preparada para el modelo (descrita abajo) |
+| `Reto2_GIRS_notebook.ipynb` | Notebook: preparación, validación, SVM, evaluación en prueba, curvas ROC y de precisión-recall, e importancia por permutación |
+| `Informe_Reto2.docx` | Informe del reto |
 
-## Datos: `datos/girs2024_caracteristicas.csv`
+## Datos
 
-221 filas (una por cantón) y 12 columnas. Está separado por comas, en UTF-8 y con decimales con punto.
+221 filas (una por cantón). Está separado por comas, en UTF-8 y con decimales con punto.
 
-| Columna | Tipo | Descripción | Unidad / valores | Origen (códigos INEC) |
-|---|---|---|---|---|
-| `CantonId` | Identificador | Código del cantón (leer como texto) | — | `CantonId` |
-| `NombreCanton` | Identificador | Nombre del cantón, sin tildes | — | `NombreCantón` |
-| `rgnatu` | Descriptiva | Región natural | 1 Sierra, 2 Costa, 3 Amazonía, 4 Galápagos | `rgnatu` |
-| `Pob` | Descriptiva | Población urbana proyectada 2022 (no se usa como denominador) | habitantes | `Pob` |
-| `MSF` | Descriptiva | ¿Tiene separación en la fuente? | 0 = no, 1 = sí | `MSF` |
-| `log_crr` | **Característica** | Escala: residuos recolectados en logaritmo | log10 de t/mes | log10(`CRR`) |
-| `cob_barrido` | **Característica** | Cobertura del servicio de barrido | proporción 0–1 | `VB` / (`MR4221` + `MR4222`), tope 1 |
-| `prop_diferenciada` | **Característica** | Parte de la recolección que es diferenciada | proporción 0–1 | `DIF` / `MR453`, tope 1 |
-| `prop_recuperada` | **Característica** | Inorgánicos recuperados respecto a lo recolectado | proporción | (`RI` / 1000) / `CRR` |
-| `ppc` | **Característica** | Producción per cápita urbana | kg/hab/día | `MR4321` |
-| `trata_organicos` | Descriptiva | ¿Reporta tratamiento de orgánicos? | 0 = no, 1 = sí | 1 si `TROT` > 0 |
-| `motivo_exclusion` | Descriptiva | Por qué falta `cob_barrido` | texto | `MR421`, `MR422` |
-
-Solo las **5 características** entran al agrupamiento. Las demás columnas sirven para identificar y describir los perfiles.
-
-### Valores faltantes
-
-`cob_barrido` está vacía en 6 cantones porque no se puede calcular:
-
-- **Faltante:** Montecristi, Rocafuerte, Patate y Quero no definieron la longitud de calles a barrer.
-- **No aplica:** Gualaquiza y Paquisha no tienen servicio de barrido.
-
-No se rellenan, así que el análisis usa **215 cantones**. En cambio, los ceros de `prop_diferenciada` y `prop_recuperada` son ceros reales: el municipio reportó que no realiza esa actividad.
+| Columna | Tipo | Descripción |
+|---|---|---|
+| `MSF` | Objetivo | ¿Tiene separación en la fuente? (0 = no, 1 = sí) |
+| `log_crr` | Característica | Residuos recolectados al mes, en escala logarítmica (`log de t/mes`) |
+| `cob_barrido` | Característica | Calles barridas sobre calles que deberían barrerse (`proporción`) |
+| `ppc` | Característica | Residuos que genera cada habitante urbano al día (`kg/hab/día`) |
+| `asistencia_tecnica` | Característica | Recibió asistencia técnica de otras entidades en los últimos tres años (`sí / no`) |
+| `gestion_directa` | Característica | El servicio lo presta una dependencia del municipio (`sí / no`) |
+| `balanza` | Característica | Tiene balanza en el sitio de disposición final (`sí / no`) |
 
 ## Cómo cargar los datos
 
 ```python
 import pandas as pd
 
-URL = "https://raw.githubusercontent.com/mateo-ben/machine-learning/main/reto1/datos/girs2024_caracteristicas.csv"
-df = pd.read_csv(URL, dtype={"CantonId": str})
+URL = "[https://raw.githubusercontent.com/mateo-ben/machine-learning/main/reto2/datos/BDD_GIRS_2024_VF.csv](https://raw.githubusercontent.com/mateo-ben/machine-learning/main/reto2/datos/BDD_GIRS_2024_VF.csv)"
+df = pd.read_csv(URL)
 ```
 
 ## Resultados
 
-Con K-Means (k = 5, `n_init=50`, semilla 0) se identificaron cinco perfiles: *Pequeños con servicio básico completo* (76 cantones), *Recolección diferenciada* (52), *Urbanos de mayor escala sin separación* (49), *Barrido limitado* (33) y *Recuperación activa de inorgánicos* (5). El detalle está en el notebook y en el informe.
+El modelo final es una SVM (umbral 0.27), comparada contra una referencia. La prueba tiene 45 cantones y 12 de ellos separan.
 
-> Análisis exploratorio con fines académicos. Los perfiles **no son un ranking** ni una clasificación oficial de municipios.
+| Métrica en prueba | SVM (umbral 0.27) | Referencia |
+|---|---|---|
+| Accuracy | 0.56 | 0.73 |
+| Precision | 0.33 | 0.00 |
+| Recall | 0.67 | 0.00 |
+| F1 | 0.44 | 0.00 |
+| Área bajo la curva ROC | 0.66 | 0.50 |
+| Precisión promedio | 0.58 | 0.27 |
+
+En validación la precisión promedio estuvo entre 0.34 y 0.45, y esa cifra describe mejor lo que se puede esperar del modelo, porque con solo 12 casos positivos el resultado en prueba cambia mucho. Según la importancia por permutación, SVM se apoya más en `log_crr` y en `asistencia_tecnica`, y las demás variables aportan poco. El detalle está en el notebook y en el informe.
+
+> Análisis con fines académicos. Los resultados no son una clasificación oficial de municipios.
