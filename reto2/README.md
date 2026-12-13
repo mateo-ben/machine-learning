@@ -1,4 +1,4 @@
-# Reto 2 · Predicción de la separación en la fuente en la gestión municipal de residuos sólidos del Ecuador
+# Reto 2: Predicción de la separación en la fuente en la gestión municipal de residuos sólidos del Ecuador
 
 Proyecto de **aprendizaje supervisado** (SVM) para predecir si un GAD municipal del Ecuador tiene separación en la fuente a partir de datos generales de su gestión de residuos.
 
