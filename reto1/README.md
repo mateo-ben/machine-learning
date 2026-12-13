@@ -1,4 +1,4 @@
-# Reto 1 · Perfiles de gestión municipal de residuos sólidos en Ecuador
+# Reto 1: Perfiles de gestión municipal de residuos sólidos en Ecuador
 
 Proyecto de **aprendizaje no supervisado** (K-Means, agrupamiento jerárquico Ward y PCA) para descubrir perfiles de gestión de residuos en los GAD municipales del Ecuador.
 
